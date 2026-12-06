@@ -1,6 +1,10 @@
 using AutoPro.Application.Contracts.Common;
 using AutoPro.Application.Contracts.Customers;
+using AutoPro.Application.Contracts.Vehicles;
+using AutoPro.Application.Vehicles;
+using AutoPro.Domain.Entities;
 using AutoPro.Infrastructure.Persistence;
+using AutoPro.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +14,72 @@ namespace AutoPro.Api.Controllers;
 [ApiController]
 [Authorize(Roles = "AdministrativeOfficer")]
 [Route("api/v1/admin/customers")]
-public class AdminCustomersController(AutoProDbContext db) : ControllerBase
+public class AdminCustomersController(
+    AutoProDbContext db,
+    IVehicleRegistrationService vehicleRegistration) : ControllerBase
 {
+    [HttpGet("search")]
+    public async Task<ActionResult<IEnumerable<CustomerSearchItemResponse>>> Search(
+        [FromQuery] string q,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(q)) return Ok(Array.Empty<CustomerSearchItemResponse>());
+        q = q.Trim();
+        var results = await db.Customers.AsNoTracking()
+            .Where(c => c.FullName.Contains(q) || c.Phone.Contains(q))
+            .OrderBy(c => c.FullName)
+            .Take(25)
+            .Select(c => new CustomerSearchItemResponse(c.Id, c.FullName, c.Phone))
+            .ToListAsync(ct);
+        return Ok(results);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<CustomerAdminDetailResponse>> Create(
+        [FromBody] CreateCustomerRequest request,
+        CancellationToken ct)
+    {
+        var customer = new Customer
+        {
+            Id = Guid.NewGuid(),
+            FullName = request.FullName.Trim(),
+            Phone = request.Phone.Trim(),
+            Email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim(),
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync(ct);
+
+        var detail = await CustomerDetailQuery(db.Customers.AsNoTracking().Where(c => c.Id == customer.Id))
+            .FirstOrDefaultAsync(ct);
+
+        return CreatedAtAction(nameof(GetById), new { id = customer.Id }, detail!);
+    }
+
+    [HttpPost("{customerId:guid}/vehicles")]
+    public async Task<ActionResult<VehicleCreatedResponse>> CreateVehicle(
+        Guid customerId,
+        [FromBody] CreateVehicleRequest request,
+        CancellationToken ct)
+    {
+        var result = await vehicleRegistration.CreateForCustomerAsync(customerId, request, ct);
+        if (result.CustomerNotFound)
+            return NotFound(new { message = result.ErrorMessage });
+        if (result.PlateConflict)
+            return Conflict(new { message = result.ErrorMessage });
+        if (result.ErrorMessage is not null)
+            return BadRequest(new { message = result.ErrorMessage });
+
+        var vehicle = result.Vehicle!;
+        return Created(
+            string.Empty,
+            new VehicleCreatedResponse(
+                vehicle.Id,
+                result.QrToken!,
+                VehicleRegistrationService.QrPayloadPrefix + result.QrToken));
+    }
+
     [HttpGet]
     public async Task<ActionResult<PagedResult<CustomerAdminListItemResponse>>> List(
         [FromQuery] string? q,

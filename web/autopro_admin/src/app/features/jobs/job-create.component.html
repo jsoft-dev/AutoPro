@@ -1,0 +1,203 @@
+<a class="back" routerLink="/jobs">← Jobs</a>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else if (pageError()) {
+  <div class="alert">{{ pageError() }}</div>
+} @else {
+  <header class="page-header">
+    <div>
+      <h1>New workshop job</h1>
+      <p class="lede">Authenticate the vehicle, then choose the job type and open the job.</p>
+    </div>
+  </header>
+
+  @if (fieldError()) {
+    <div class="alert">{{ fieldError() }}</div>
+  }
+
+  @if (phase() === 'vehicle') {
+  @if (vehicleStepMode() === 'choose') {
+    <div class="method-grid">
+      <button type="button" class="method" (click)="setVehicleMode('search')">
+        <span class="method__title">Find registered vehicle</span>
+        <span class="method__desc">Search by plate, customer name, or phone</span>
+      </button>
+      <button type="button" class="method" (click)="setVehicleMode('register')">
+        <span class="method__title">Register customer &amp; vehicle</span>
+        <span class="method__desc">New walk-in — creates plate record and QR</span>
+      </button>
+    </div>
+  }
+
+  @if (vehicleStepMode() === 'search') {
+    <section class="card">
+      <h2>Find vehicle</h2>
+      <app-vehicle-search-field />
+      <div class="actions">
+        <button type="button" class="ghost" (click)="setVehicleMode('choose')">Back</button>
+        <button type="button" class="primary" (click)="confirmSearchVehicle()">Continue</button>
+      </div>
+    </section>
+  }
+
+  @if (vehicleStepMode() === 'register') {
+    <section class="card">
+      @if (registerStep() === 'customer') {
+        <h2>Customer</h2>
+        @if (selectedCustomer(); as c) {
+          <div class="pill">
+            <span>{{ c.fullName }}</span>
+            <span class="muted">{{ c.phone }}</span>
+            <button type="button" class="ghost small" (click)="clearSelectedCustomer()">Change</button>
+          </div>
+        } @else {
+          <label class="stack">
+            <span class="label">Search existing</span>
+            <input
+              type="search"
+              placeholder="Name or phone"
+              [value]="customerSearchControl.value"
+              (input)="onCustomerSearchInput($any($event.target).value)"
+              autocomplete="off"
+            />
+          </label>
+          @if (customerSearchResults().length > 0) {
+            <div class="search-results">
+              @for (row of customerSearchResults(); track row.id) {
+                <button type="button" class="option" (click)="pickCustomer(row)">
+                  {{ row.fullName }} · {{ row.phone }}
+                </button>
+              }
+            </div>
+          }
+          <p class="divider-label">Or new customer</p>
+          <form [formGroup]="customerForm" class="form-grid">
+            <label>
+              <span class="label">Full name</span>
+              <input type="text" formControlName="fullName" autocomplete="name" />
+            </label>
+            <label>
+              <span class="label">Phone</span>
+              <input type="tel" formControlName="phone" autocomplete="tel" />
+            </label>
+            <label class="span-2">
+              <span class="label">Email (optional)</span>
+              <input type="email" formControlName="email" autocomplete="email" />
+            </label>
+          </form>
+        }
+        <div class="actions">
+          <button type="button" class="ghost" (click)="setVehicleMode('choose')">Back</button>
+          <button type="button" class="primary" (click)="continueFromCustomerStep()">Next</button>
+        </div>
+      } @else {
+        <h2>Vehicle</h2>
+        <form [formGroup]="vehicleRegForm" class="form-grid">
+          <fieldset class="plate-fieldset span-2">
+            <legend class="label">Registration number</legend>
+            <div class="plate-row">
+              <input
+                type="text"
+                class="plate-prefix"
+                formControlName="platePrefix"
+                placeholder="CAP"
+                autocomplete="off"
+                aria-label="Registration letters"
+                maxlength="7"
+              />
+              <span class="plate-sep" aria-hidden="true">–</span>
+              <input
+                type="text"
+                formControlName="plateSuffix"
+                placeholder="1234"
+                autocomplete="off"
+                inputmode="numeric"
+                aria-label="Registration digits"
+                maxlength="7"
+              />
+            </div>
+            <p class="plate-hint">Format: CAP-1234</p>
+          </fieldset>
+          <label>
+            <span class="label">Make</span>
+            <input type="text" formControlName="make" />
+          </label>
+          <label>
+            <span class="label">Model</span>
+            <input type="text" formControlName="model" />
+          </label>
+          <label>
+            <span class="label">Year</span>
+            <input type="text" formControlName="year" inputmode="numeric" />
+          </label>
+          <label>
+            <span class="label">VIN</span>
+            <input type="text" formControlName="vin" />
+          </label>
+        </form>
+        <div class="actions">
+          <button type="button" class="ghost" (click)="registerStep.set('customer')">Back</button>
+          <button type="button" class="primary" (click)="submitRegistration()" [disabled]="registering()">
+            {{ registering() ? 'Registering…' : 'Register & continue' }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+  }
+
+  @if (phase() === 'job') {
+    @if (vehicle(); as v) {
+      <section class="card vehicle-summary">
+        <h2>Vehicle</h2>
+        <p class="plate mono">{{ v.plateNumber }}</p>
+        <p class="muted">{{ v.customerName }} · {{ v.customerPhone }}</p>
+        @if (v.lastRecordedOdometerKm != null) {
+          <p class="muted">Last recorded odometer: {{ v.lastRecordedOdometerKm | number }} km</p>
+        }
+        <button type="button" class="ghost small" (click)="backToVehicleStep()">Change vehicle</button>
+      </section>
+
+      <section class="card">
+        <h2>Job details</h2>
+        <form [formGroup]="jobForm" class="form-grid" (ngSubmit)="submitJob()">
+          <label class="span-2">
+            <span class="label">Job type</span>
+            <select formControlName="jobType">
+              @for (t of jobTypes; track t.value) {
+                <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </label>
+          @if (serviceChargeHint(jobForm.controls.jobType.value); as hint) {
+            <p class="hint span-2">Default service charge: {{ hint | currency: 'LKR' }}</p>
+          }
+          @if (jobForm.controls.jobType.value === 'Other') {
+            <label class="span-2">
+              <span class="label">Describe job type</span>
+              <input type="text" formControlName="jobTypeOtherDescription" />
+            </label>
+            <label>
+              <span class="label">Service charge (LKR)</span>
+              <input type="text" formControlName="customServiceChargeLkr" inputmode="decimal" />
+            </label>
+          }
+          <label>
+            <span class="label">Odometer (km)</span>
+            <input type="text" formControlName="odometerReading" inputmode="numeric" />
+          </label>
+          <label class="span-2">
+            <span class="label">Notes (optional)</span>
+            <textarea formControlName="notes" rows="3"></textarea>
+          </label>
+          <div class="actions span-2">
+            <button type="submit" class="primary" [disabled]="submitting()">
+              {{ submitting() ? 'Creating…' : 'Create job' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  }
+}

@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoPro.Domain.Tests", "tes
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoPro.Application.Tests", "tests\AutoPro.Application.Tests\AutoPro.Application.Tests.csproj", "{5288CFF6-A91B-469C-82DA-74D3C3C361FC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -87,11 +89,24 @@ Global
 		{52A0E5FD-CC30-4851-82D0-35E1A49C30AB}.Release|x64.Build.0 = Release|Any CPU
 		{52A0E5FD-CC30-4851-82D0-35E1A49C30AB}.Release|x86.ActiveCfg = Release|Any CPU
 		{52A0E5FD-CC30-4851-82D0-35E1A49C30AB}.Release|x86.Build.0 = Release|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Debug|x64.Build.0 = Debug|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Debug|x86.Build.0 = Debug|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Release|x64.ActiveCfg = Release|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Release|x64.Build.0 = Release|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Release|x86.ActiveCfg = Release|Any CPU
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{52A0E5FD-CC30-4851-82D0-35E1A49C30AB} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{5288CFF6-A91B-469C-82DA-74D3C3C361FC} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

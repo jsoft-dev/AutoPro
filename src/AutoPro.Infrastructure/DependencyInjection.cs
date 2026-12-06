@@ -1,6 +1,8 @@
 using System.Text;
 using AutoPro.Application.Billing;
+using AutoPro.Application.Jobs;
 using AutoPro.Application.Inventory;
+using AutoPro.Application.Vehicles;
 using AutoPro.Application.Email;
 using AutoPro.Application.Messaging;
 using AutoPro.Application.Options;
@@ -35,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<IInventoryStockAdjuster, InventoryStockAdjuster>();
         services.AddScoped<IGoodsReceiptPostingService, GoodsReceiptPostingService>();
         services.AddScoped<IJobInvoiceFinalizer, JobInvoiceFinalizer>();
+        services.AddScoped<IWorkshopJobCreator, WorkshopJobCreator>();
+        services.AddScoped<IVehicleRegistrationService, VehicleRegistrationService>();
         services.AddScoped<IPaymentClosedNotifier, PaymentClosedNotifier>();
         services.AddScoped<OrganizationLogoStore>();
 

@@ -4,8 +4,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { API_BASE_URL } from '../core/api-config';
 import { PagedResult } from '../models/pagination.models';
 import {
+  CreateCustomerPayload,
   CustomerDetail,
   CustomerListItem,
+  CustomerSearchItem,
   CustomerWritePayload,
 } from '../models/customer.models';
 
@@ -30,5 +32,16 @@ export class CustomersService {
 
   update(id: string, body: CustomerWritePayload) {
     return this.http.put<CustomerDetail>(`${API_BASE_URL}/api/v1/admin/customers/${id}`, body);
+  }
+
+  search(q: string) {
+    const params = new HttpParams().set('q', q.trim());
+    return this.http.get<CustomerSearchItem[]>(`${API_BASE_URL}/api/v1/admin/customers/search`, {
+      params,
+    });
+  }
+
+  create(body: CreateCustomerPayload) {
+    return this.http.post<CustomerDetail>(`${API_BASE_URL}/api/v1/admin/customers`, body);
   }
 }

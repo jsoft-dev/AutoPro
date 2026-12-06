@@ -3,7 +3,10 @@
     <h1>Jobs</h1>
     <p class="lede">Monitor workshop jobs and finish completed work at the desk.</p>
   </div>
-  <button type="button" class="ghost" (click)="load()" [disabled]="loading()">Refresh</button>
+  <div class="actions">
+    <a routerLink="/jobs/new" class="btn-primary">New workshop job</a>
+    <button type="button" class="ghost" (click)="load()" [disabled]="loading()">Refresh</button>
+  </div>
 </div>
 
 <div class="filters" role="tablist">
@@ -31,7 +34,7 @@
 } @else if (items().length === 0) {
   <div class="empty">
     <p>No jobs in this view.</p>
-    <p class="muted">New jobs appear when a customer rep takes a vehicle at the front.</p>
+    <p class="muted">Start a workshop job from here or when a customer rep takes a vehicle on mobile.</p>
   </div>
 } @else {
   <div class="table-wrap">

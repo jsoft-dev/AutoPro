@@ -2,6 +2,7 @@ using System.Security.Claims;
 using AutoPro.Application.Billing;
 using AutoPro.Application.Contracts.Common;
 using AutoPro.Application.Contracts.Jobs;
+using AutoPro.Application.Jobs;
 using AutoPro.Application.Inventory;
 using AutoPro.Domain.Entities;
 using AutoPro.Domain.Enums;
@@ -19,7 +20,7 @@ namespace AutoPro.Api.Controllers;
 [Route("api/v1/jobs")]
 public class JobsController(
     AutoProDbContext db,
-    JobNumberGenerator jobNumbers,
+    IWorkshopJobCreator workshopJobCreator,
     IJobInvoiceFinalizer invoiceFinalizer,
     IInventoryStockAdjuster stockAdjuster) : ControllerBase
 {
@@ -112,66 +113,13 @@ public class JobsController(
     [Authorize(Roles = "CustomerRepresentative")]
     public async Task<ActionResult<JobDetailResponse>> TakeJob([FromBody] TakeJobRequest request, CancellationToken ct)
     {
-        var vehicle = await db.Vehicles
-            .Include(v => v.Customer)
-            .FirstOrDefaultAsync(v => v.Id == request.VehicleId, ct);
+        var result = await workshopJobCreator.CreateAsync(request, CurrentUserId, ct);
+        if (result.VehicleNotFound)
+            return NotFound(new { message = result.ErrorMessage });
+        if (result.ErrorMessage is not null)
+            return BadRequest(new { message = result.ErrorMessage });
 
-        if (vehicle is null) return NotFound(new { message = "Vehicle not found." });
-
-        var otherError = JobOtherTypeRules.Validate(
-            request.JobType, request.JobTypeOtherDescription, request.CustomServiceChargeLkr);
-        if (otherError is not null)
-            return BadRequest(new { message = otherError });
-
-        var lastOdometer = await VehicleOdometerLookup.GetLastRecordedAsync(db, vehicle.Id, excludeJobId: null, ct);
-        var odometerError = VehicleOdometerRules.ValidateNewReading(request.OdometerReading, lastOdometer);
-        if (odometerError is not null)
-            return BadRequest(new { message = odometerError });
-
-        var job = new ServiceJob
-        {
-            Id = Guid.NewGuid(),
-            JobNumber = await jobNumbers.NextAsync(ct),
-            VehicleId = vehicle.Id,
-            CreatedByUserId = CurrentUserId,
-            JobType = request.JobType,
-            JobTypeOtherDescription = request.JobType == JobType.Other
-                ? request.JobTypeOtherDescription!.Trim()
-                : null,
-            CustomServiceChargeLkr = request.JobType == JobType.Other
-                ? request.CustomServiceChargeLkr
-                : null,
-            OdometerReading = request.OdometerReading,
-            Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
-            Status = JobStatus.OnGoing,
-            CreatedAtUtc = DateTime.UtcNow
-        };
-
-        job.StatusHistory.Add(new JobStatusHistory
-        {
-            Id = Guid.NewGuid(),
-            ServiceJobId = job.Id,
-            FromStatus = JobStatus.OnGoing,
-            ToStatus = JobStatus.OnGoing,
-            ChangedByUserId = CurrentUserId,
-            ChangedAtUtc = DateTime.UtcNow,
-            Note = "Job taken at front desk."
-        });
-
-        var invoice = new JobInvoice
-        {
-            Id = Guid.NewGuid(),
-            ServiceJobId = job.Id,
-            ServiceJob = job,
-            FinalizedAtUtc = job.CreatedAtUtc,
-        };
-        job.Invoice = invoice;
-
-        db.ServiceJobs.Add(job);
-        db.JobInvoices.Add(invoice);
-        await db.SaveChangesAsync(ct);
-
-        job.Vehicle = vehicle;
+        var job = result.Job!;
         return CreatedAtAction(nameof(GetById), new { id = job.Id }, await MapDetailAsync(job, ct));
     }
 

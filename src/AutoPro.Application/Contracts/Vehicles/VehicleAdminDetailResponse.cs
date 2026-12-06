@@ -13,4 +13,5 @@ public record VehicleAdminDetailResponse(
     string CustomerName,
     string CustomerPhone,
     string QrPayload,
+    int? LastRecordedOdometerKm,
     DateTime CreatedAtUtc);

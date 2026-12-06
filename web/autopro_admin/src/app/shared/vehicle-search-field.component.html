@@ -1,0 +1,42 @@
+<div class="field" [class.field--open]="open()">
+  <label class="label">Vehicle</label>
+  @if (value(); as selected) {
+    <div class="selection">
+      <span class="mono">{{ selected.plateNumber }}</span>
+      <span class="muted">{{ selected.customerName }}</span>
+      <button type="button" class="ghost small" (click)="clearSelection()">Change</button>
+    </div>
+  } @else {
+    <div class="combo">
+      <input
+        #searchInput
+        type="search"
+        placeholder="Plate, customer name, or phone"
+        [ngModel]="panelQuery()"
+        (ngModelChange)="onPanelQueryInput($event)"
+        (focus)="openPanel()"
+        autocomplete="off"
+      />
+    </div>
+  }
+  @if (open() && !value()) {
+    <div class="panel" role="listbox">
+      @if (loading()) {
+        <p class="muted pad">Searching…</p>
+      } @else if (listError()) {
+        <p class="alert pad">{{ listError() }}</p>
+      } @else if (panelQuery().trim().length < 2) {
+        <p class="muted pad">Type at least 2 characters.</p>
+      } @else if (items().length === 0) {
+        <p class="muted pad">No vehicles found.</p>
+      } @else {
+        @for (item of items(); track item.id) {
+          <button type="button" class="option" role="option" (click)="pick(item)">
+            <span class="mono">{{ item.plateNumber }}</span>
+            <span class="muted">{{ item.customerName }} · {{ item.customerPhone }}</span>
+          </button>
+        }
+      }
+    </div>
+  }
+</div>

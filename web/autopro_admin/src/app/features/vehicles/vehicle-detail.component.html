@@ -16,6 +16,9 @@
           {{ vehicleSummary(v) }} · {{ v.customerName }} · {{ v.customerPhone }}
         </p>
       </div>
+      <a class="btn-primary" [routerLink]="['/jobs/new']" [queryParams]="{ vehicleId: v.id }">
+        Start workshop job
+      </a>
     </header>
 
     @if (error()) {

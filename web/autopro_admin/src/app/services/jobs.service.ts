@@ -3,7 +3,22 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 
 import { API_BASE_URL } from '../core/api-config';
 import { PagedResult } from '../models/pagination.models';
-import { JobDetail, JobListItem, JobStatus, PurchaseSource } from '../models/job.models';
+import {
+  JobDetail,
+  JobListItem,
+  JobStatus,
+  PurchaseSource,
+  WorkshopJobType,
+} from '../models/job.models';
+
+export interface TakeJobPayload {
+  vehicleId: string;
+  jobType: WorkshopJobType;
+  jobTypeOtherDescription: string | null;
+  customServiceChargeLkr: number | null;
+  odometerReading: number | null;
+  notes: string | null;
+}
 
 export interface AddPurchasePayload {
   source: PurchaseSource;
@@ -58,5 +73,9 @@ export class JobsService {
 
   addPurchase(id: string, payload: AddPurchasePayload) {
     return this.http.post<JobDetail>(`${API_BASE_URL}/api/v1/jobs/${id}/purchases`, payload);
+  }
+
+  createWorkshopJob(payload: TakeJobPayload) {
+    return this.http.post<JobDetail>(`${API_BASE_URL}/api/v1/admin/jobs`, payload);
   }
 }
