@@ -1,40 +1,41 @@
-<div class="inventory-module">
-  <header class="inventory-module__header">
+<div class="page-header">
+  <div>
     <h1>Inventory</h1>
-    <p class="inventory-module__subtitle">Stock items, purchase orders, and goods receipts.</p>
-  </header>
-
-  <nav class="inventory-module__tabs" aria-label="Inventory sections">
-    <a
-      class="inventory-module__tab"
-      routerLink="/inventory/items"
-      routerLinkActive="inventory-module__tab--active"
-      [routerLinkActiveOptions]="tabActiveOptions"
-    >
-      <span class="inventory-module__tab-label">Items</span>
-      <span class="inventory-module__tab-hint">On-hand stock</span>
-    </a>
-    <a
-      class="inventory-module__tab"
-      routerLink="/inventory/purchase-orders"
-      routerLinkActive="inventory-module__tab--active"
-      [routerLinkActiveOptions]="tabActiveOptions"
-    >
-      <span class="inventory-module__tab-label">Purchase orders</span>
-      <span class="inventory-module__tab-hint">PO</span>
-    </a>
-    <a
-      class="inventory-module__tab"
-      routerLink="/inventory/goods-receipts"
-      routerLinkActive="inventory-module__tab--active"
-      [routerLinkActiveOptions]="tabActiveOptions"
-    >
-      <span class="inventory-module__tab-label">Goods receipts</span>
-      <span class="inventory-module__tab-hint">GRN</span>
-    </a>
-  </nav>
-
-  <div class="inventory-module__content">
-    <router-outlet />
+    <p class="lede">Stock items, purchase orders, and goods receipts.</p>
   </div>
 </div>
+
+<nav class="filters" role="tablist" aria-label="Inventory sections">
+  <a
+    class="filter"
+    role="tab"
+    routerLink="/inventory/items"
+    routerLinkActive="active"
+    [routerLinkActiveOptions]="tabActiveOptions"
+  >
+    <span class="filter__label">Items</span>
+    <span class="filter__desc">On-hand stock — import, export, and corrections</span>
+  </a>
+  <a
+    class="filter"
+    role="tab"
+    routerLink="/inventory/purchase-orders"
+    routerLinkActive="active"
+    [routerLinkActiveOptions]="tabActiveOptions"
+  >
+    <span class="filter__label">Purchase orders</span>
+    <span class="filter__desc">Order from suppliers — stock on goods receipt</span>
+  </a>
+  <a
+    class="filter"
+    role="tab"
+    routerLink="/inventory/goods-receipts"
+    routerLinkActive="active"
+    [routerLinkActiveOptions]="tabActiveOptions"
+  >
+    <span class="filter__label">Goods receipts</span>
+    <span class="filter__desc">Post receipts to increase shop stock</span>
+  </a>
+</nav>
+
+<router-outlet />
