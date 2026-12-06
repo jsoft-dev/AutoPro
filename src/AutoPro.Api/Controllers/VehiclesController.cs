@@ -12,9 +12,11 @@ namespace AutoPro.Api.Controllers;
 [ApiController]
 [Authorize(Roles = "CustomerRepresentative")]
 [Route("api/v1/vehicles")]
-public class VehiclesController(AutoProDbContext db) : ControllerBase
+public class VehiclesController(
+    AutoProDbContext db,
+    IVehicleRegistrationService vehicleRegistration) : ControllerBase
 {
-    public const string QrPayloadPrefix = "autopro://v/";
+    public const string QrPayloadPrefix = VehicleRegistrationService.QrPayloadPrefix;
 
     [HttpGet("by-qr/{token}")]
     public async Task<ActionResult<VehicleQrLookupResponse>> GetByQr(string token, CancellationToken ct)
@@ -82,46 +84,18 @@ public class VehiclesController(AutoProDbContext db) : ControllerBase
         [FromBody] CreateVehicleRequest request,
         CancellationToken ct)
     {
-        var exists = await db.Customers.AnyAsync(c => c.Id == customerId, ct);
-        if (!exists) return NotFound(new { message = "Customer not found." });
+        var result = await vehicleRegistration.CreateForCustomerAsync(customerId, request, ct);
+        if (result.CustomerNotFound)
+            return NotFound(new { message = result.ErrorMessage });
+        if (result.PlateConflict)
+            return Conflict(new { message = result.ErrorMessage });
+        if (result.ErrorMessage is not null)
+            return BadRequest(new { message = result.ErrorMessage });
 
-        if (!PlateNumber.TryNormalizeParts(
-                request.PlatePrefix,
-                request.PlateSuffix,
-                out var platePrefix,
-                out var plateSuffix,
-                out var error))
-            return BadRequest(new { message = error });
-
-        var plateNumber = PlateNumber.Format(platePrefix, plateSuffix);
-
-        var duplicate = await db.Vehicles.AnyAsync(
-            v => v.PlatePrefix == platePrefix && v.PlateSuffix == plateSuffix, ct);
-        if (duplicate)
-            return Conflict(new { message = $"Vehicle {plateNumber} is already registered." });
-
-        var qrToken = Guid.NewGuid().ToString("N");
-        var vehicle = new Vehicle
-        {
-            Id = Guid.NewGuid(),
-            CustomerId = customerId,
-            QrToken = qrToken,
-            PlatePrefix = platePrefix,
-            PlateSuffix = plateSuffix,
-            PlateNumber = plateNumber,
-            Vin = request.Vin?.Trim(),
-            Make = request.Make?.Trim(),
-            Model = request.Model?.Trim(),
-            Year = request.Year,
-            CreatedAtUtc = DateTime.UtcNow
-        };
-
-        db.Vehicles.Add(vehicle);
-        await db.SaveChangesAsync(ct);
-
+        var vehicle = result.Vehicle!;
         return Created(string.Empty, new VehicleCreatedResponse(
             vehicle.Id,
-            qrToken,
-            QrPayloadPrefix + qrToken));
+            result.QrToken!,
+            QrPayloadPrefix + result.QrToken));
     }
 }

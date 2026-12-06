@@ -1,0 +1,72 @@
+.field {
+  position: relative;
+}
+
+.label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--ap-border);
+  border-radius: 8px;
+  background: var(--ap-card);
+}
+
+.combo input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--ap-border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.panel {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--ap-border);
+  border-radius: 8px;
+  background: var(--ap-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.pad {
+  padding: 0.75rem;
+  margin: 0;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: none;
+  border-bottom: 1px solid var(--ap-border);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.option:hover {
+  background: var(--ap-surface-alt, #f5f7fa);
+}
+
+.small {
+  font-size: 0.85rem;
+  padding: 0.25rem 0.5rem;
+}

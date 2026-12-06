@@ -1,5 +1,7 @@
 export type JobStatus = 'OnGoing' | 'OnHold' | 'Cancelled' | 'Completed' | 'Closed';
 
+export type WorkshopJobType = 'Wash' | 'FullService' | 'Repair' | 'Other';
+
 export type PurchaseSource = 'Inventory' | 'ExternalVendor';
 
 export type InvoiceLineItemKind = 'ServiceCharge' | 'Purchase';

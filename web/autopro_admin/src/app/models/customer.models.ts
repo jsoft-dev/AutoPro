@@ -31,6 +31,18 @@ export interface CustomerWritePayload {
   email: string | null;
 }
 
+export interface CustomerSearchItem {
+  id: string;
+  fullName: string;
+  phone: string;
+}
+
+export interface CreateCustomerPayload {
+  fullName: string;
+  phone: string;
+  email: string | null;
+}
+
 export function customerVehicleSummary(
   v: Pick<CustomerVehicleSummary, 'make' | 'model' | 'year'>,
 ): string {

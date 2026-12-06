@@ -6,6 +6,10 @@
 }
 
 .hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 1.25rem;
 }
 
@@ -20,6 +24,26 @@
 .hero h1 {
   margin: 0.25rem 0;
   font-size: 1.75rem;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.9rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--ap-primary);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-family: inherit;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.btn-primary:hover {
+  background: var(--ap-primary-dark);
 }
 
 .meta {

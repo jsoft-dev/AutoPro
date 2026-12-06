@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AutoPro.Application.Billing;
 using AutoPro.Application.Contracts.Jobs;
+using AutoPro.Application.Jobs;
 using AutoPro.Application.Inventory;
 using AutoPro.Application.Messaging;
 using AutoPro.Domain.Entities;
@@ -19,6 +20,7 @@ namespace AutoPro.Api.Controllers;
 [Route("api/v1/admin/jobs")]
 public class AdminJobsController(
     AutoProDbContext db,
+    IWorkshopJobCreator workshopJobCreator,
     IJobInvoiceFinalizer invoiceFinalizer,
     IPaymentClosedNotifier paymentClosedNotifier,
     IInventoryStockAdjuster stockAdjuster,
@@ -26,6 +28,22 @@ public class AdminJobsController(
 {
     private Guid CurrentUserId =>
         Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    [HttpPost]
+    public async Task<ActionResult<JobDetailResponse>> Create(
+        [FromBody] TakeJobRequest request,
+        CancellationToken ct)
+    {
+        var result = await workshopJobCreator.CreateAsync(request, CurrentUserId, ct);
+        if (result.VehicleNotFound)
+            return NotFound(new { message = result.ErrorMessage });
+        if (result.ErrorMessage is not null)
+            return BadRequest(new { message = result.ErrorMessage });
+
+        var job = result.Job!;
+        var detail = await MapDetailAsync(job, ct);
+        return Created($"/api/v1/jobs/{job.Id}", detail);
+    }
 
     [HttpPost("{id:guid}/close")]
     public async Task<ActionResult<JobDetailResponse>> Close(

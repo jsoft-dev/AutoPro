@@ -1,7 +1,9 @@
 using AutoPro.Application.Contracts.Common;
 using AutoPro.Application.Contracts.Vehicles;
+using AutoPro.Application.Vehicles;
 using AutoPro.Domain.Services;
 using AutoPro.Infrastructure.Persistence;
+using AutoPro.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -58,7 +60,30 @@ public class AdminVehiclesController(AutoProDbContext db) : ControllerBase
 
         if (vehicle is null) return NotFound(new { message = "Vehicle not found." });
 
-        return Ok(ToDetail(vehicle));
+        return Ok(await ToDetailAsync(vehicle, ct));
+    }
+
+    [HttpGet("by-plate")]
+    public async Task<ActionResult<VehicleQrLookupResponse>> GetByPlate(
+        [FromQuery] string? prefix,
+        [FromQuery] string? suffix,
+        CancellationToken ct)
+    {
+        if (!PlateNumber.TryNormalizeParts(prefix, suffix, out var platePrefix, out var plateSuffix, out var error))
+            return BadRequest(new { message = error });
+
+        var formatted = PlateNumber.Format(platePrefix, plateSuffix);
+        var vehicle = await db.Vehicles.AsNoTracking()
+            .Include(v => v.Customer)
+            .FirstOrDefaultAsync(
+                v => v.PlatePrefix == platePrefix && v.PlateSuffix == plateSuffix
+                     || v.PlateNumber == formatted,
+                ct);
+
+        if (vehicle is null)
+            return NotFound(new { message = "No vehicle with that registration number." });
+
+        return Ok(await ToQrLookupAsync(vehicle, ct));
     }
 
     [HttpGet("{id:guid}/job-history")]
@@ -119,8 +144,17 @@ public class AdminVehiclesController(AutoProDbContext db) : ControllerBase
             VehiclesController.QrPayloadPrefix + vehicle.QrToken,
             vehicle.CreatedAtUtc);
 
-    private static VehicleAdminDetailResponse ToDetail(Domain.Entities.Vehicle vehicle) =>
-        new(
+    private async Task<VehicleAdminDetailResponse> ToDetailAsync(
+        Domain.Entities.Vehicle vehicle,
+        CancellationToken ct)
+    {
+        var lastOdometer = await VehicleOdometerLookup.GetLastRecordedAsync(
+            db,
+            vehicle.Id,
+            excludeJobId: null,
+            ct);
+
+        return new VehicleAdminDetailResponse(
             vehicle.Id,
             vehicle.PlatePrefix,
             vehicle.PlateSuffix,
@@ -133,5 +167,31 @@ public class AdminVehiclesController(AutoProDbContext db) : ControllerBase
             vehicle.Customer.FullName,
             vehicle.Customer.Phone,
             VehiclesController.QrPayloadPrefix + vehicle.QrToken,
+            lastOdometer,
             vehicle.CreatedAtUtc);
+    }
+
+    private async Task<VehicleQrLookupResponse> ToQrLookupAsync(
+        Domain.Entities.Vehicle vehicle,
+        CancellationToken ct)
+    {
+        var lastOdometer = await VehicleOdometerLookup.GetLastRecordedAsync(
+            db,
+            vehicle.Id,
+            excludeJobId: null,
+            ct);
+
+        return new VehicleQrLookupResponse(
+            vehicle.Id,
+            vehicle.PlatePrefix,
+            vehicle.PlateSuffix,
+            vehicle.PlateNumber,
+            vehicle.Make,
+            vehicle.Model,
+            vehicle.Year,
+            vehicle.CustomerId,
+            vehicle.Customer.FullName,
+            vehicle.Customer.Phone,
+            lastOdometer);
+    }
 }

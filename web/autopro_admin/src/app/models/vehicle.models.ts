@@ -17,6 +17,45 @@ export interface VehicleListItem {
 export interface VehicleDetail extends VehicleListItem {
   vin: string | null;
   customerId: string;
+  lastRecordedOdometerKm?: number | null;
+}
+
+export interface VehicleQrLookup {
+  vehicleId: string;
+  platePrefix: string;
+  plateSuffix: string;
+  plateNumber: string;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  lastRecordedOdometerKm: number | null;
+}
+
+export interface CreateVehiclePayload {
+  platePrefix: string;
+  plateSuffix: string;
+  vin: string | null;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+}
+
+export interface VehicleCreatedResponse {
+  vehicleId: string;
+  qrToken: string;
+  qrPayload: string;
+}
+
+/** Fields needed to open a workshop job for a vehicle. */
+export interface JobCreateVehicleContext {
+  id: string;
+  plateNumber: string;
+  customerName: string;
+  customerPhone: string;
+  lastRecordedOdometerKm: number | null;
 }
 
 export interface VehicleJobHistoryPurchase {
