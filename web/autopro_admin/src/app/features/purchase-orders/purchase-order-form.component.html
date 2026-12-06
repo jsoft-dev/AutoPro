@@ -1,0 +1,196 @@
+<a class="back" routerLink="/inventory/purchase-orders">← Purchase orders</a>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else {
+  @if (pageError()) {
+    <div class="alert">{{ pageError() }}</div>
+  }
+
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Purchase order</p>
+      <h1>{{ createMode() ? 'New PO' : poNumber() }}</h1>
+      @if (!createMode()) {
+        <p class="lede">Status: {{ statusLabel(status()) }}</p>
+      }
+    </div>
+  </header>
+
+  @if (!readOnly()) {
+    <form class="card form form--wide" (submit)="saveAsDraft($event)">
+      <label>
+        <span>Supplier</span>
+        <select name="supplierId" [(ngModel)]="supplierId" required>
+          <option value="" disabled>Select supplier</option>
+          @for (s of supplierOptions(); track s.id) {
+            <option [value]="s.id">{{ s.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Notes</span>
+        <textarea name="notes" rows="2" [(ngModel)]="notes"></textarea>
+      </label>
+
+      <section class="lines-section">
+        <div class="lines-section__head">
+          <h2>Order lines</h2>
+          <p>Parts you are ordering from this supplier.</p>
+        </div>
+        <div class="add-line-toolbar">
+          <div class="add-line-toolbar__field">
+            <app-inventory-part-search-field
+              [(value)]="partPick"
+              [showSelectionHint]="false"
+              [stretch]="true"
+            />
+          </div>
+          <button
+            type="button"
+            class="btn-primary add-line-toolbar__btn"
+            (click)="addLineFromPicker()"
+            [disabled]="!partPick()"
+          >
+            Add line
+          </button>
+        </div>
+
+        @if (lines().length === 0) {
+          <p class="lines-empty">No lines yet. Pick an item and click Add line.</p>
+        } @else {
+          <div class="lines-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Qty ordered</th>
+                  <th>Unit cost (LKR)</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of lines(); track line.inventoryItemId; let i = $index) {
+                  <tr>
+                    <td>
+                      <span class="line-part-name">{{ line.partName }}</span>
+                      <span class="line-part-meta">{{ line.partNumber }}</span>
+                    </td>
+                    <td>
+                      <input type="number" min="0.001" step="any" [(ngModel)]="line.quantityOrdered" [name]="'qty' + i" />
+                    </td>
+                    <td>
+                      <input type="number" min="0" step="0.01" [(ngModel)]="line.unitCost" [name]="'cost' + i" />
+                    </td>
+                    <td>
+                      <button type="button" class="linkish" (click)="removeLine(i)">Remove</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <footer class="po-footer" (click)="$event.stopPropagation()">
+        <p class="po-footer__explainer">
+          <strong>Save as draft</strong> keeps the PO editable and off the receiving list.
+          <strong>Save and submit</strong> makes the PO available for goods receipts.
+        </p>
+
+        <div class="po-footer__actions">
+          <div class="split-btn" [class.split-btn--open]="saveMenuOpen()">
+            <button
+              type="button"
+              class="split-btn__main btn-primary"
+              (click)="saveAsDraft()"
+              [disabled]="saving()"
+            >
+              {{ saving() ? 'Saving…' : 'Save as draft' }}
+            </button>
+            <button
+              type="button"
+              class="split-btn__toggle btn-primary"
+              (click)="toggleSaveMenu($event)"
+              [disabled]="saving()"
+              [attr.aria-expanded]="saveMenuOpen()"
+              aria-haspopup="menu"
+              aria-label="More save options"
+            >
+              <svg class="split-btn__chevron" viewBox="0 0 12 12" aria-hidden="true">
+                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+            @if (saveMenuOpen()) {
+              <div class="split-btn__menu" role="menu">
+                <button type="button" class="split-btn__menu-item" role="menuitem" (click)="saveAndSubmit()">
+                  Save and submit
+                  <span class="split-btn__menu-hint">Allow GRN against this PO</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      </footer>
+    </form>
+  } @else {
+    <div class="card form--wide">
+      <p class="lede">{{ statusLabel(status()) }} — receive stock via a goods receipt linked to this PO.</p>
+      <div class="lines-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Ordered</th>
+              <th>Received</th>
+              <th>Remaining</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of lines(); track line.inventoryItemId) {
+              <tr>
+                <td>
+                  <span class="line-part-name">{{ line.partNumber }}</span>
+                </td>
+                <td>{{ line.quantityOrdered }}</td>
+                <td>{{ line.quantityReceived }}</td>
+                <td>{{ line.quantityRemaining }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="form-followup">
+        <a routerLink="/inventory/goods-receipts/new" [queryParams]="{ purchaseOrderId: poId() }"
+          >Receive against this PO</a
+        >
+      </p>
+    </div>
+  }
+
+  <app-confirm-dialog
+    [open]="publishConfirmOpen()"
+    title="Publish this purchase order?"
+    confirmLabel="Save and submit"
+    cancelLabel="Go back"
+    [confirmDisabled]="saving()"
+    (confirmed)="onPublishConfirm()"
+    (cancelled)="onPublishConfirmDismiss()"
+  >
+    <p>Published POs can be selected on goods receipts. Review supplier and quantities before continuing.</p>
+    <dl class="confirm-facts">
+      <div class="confirm-facts__row">
+        <dt>Supplier</dt>
+        <dd>{{ publishConfirmSupplierName() }}</dd>
+      </div>
+      <div class="confirm-facts__row">
+        <dt>Lines</dt>
+        <dd>
+          {{ publishConfirmLineCount() }} item{{ publishConfirmLineCount() === 1 ? '' : 's' }},
+          total qty {{ publishConfirmTotalQty() }}
+        </dd>
+      </div>
+    </dl>
+  </app-confirm-dialog>
+}
