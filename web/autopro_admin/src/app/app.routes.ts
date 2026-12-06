@@ -57,6 +57,27 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'quotations',
+        loadComponent: () =>
+          import('./features/quotations/quotation-list.component').then(
+            (m) => m.QuotationListComponent,
+          ),
+      },
+      {
+        path: 'quotations/new',
+        loadComponent: () =>
+          import('./features/quotations/quotation-form.component').then(
+            (m) => m.QuotationFormComponent,
+          ),
+      },
+      {
+        path: 'quotations/:id',
+        loadComponent: () =>
+          import('./features/quotations/quotation-form.component').then(
+            (m) => m.QuotationFormComponent,
+          ),
+      },
+      {
         path: 'sales',
         loadComponent: () =>
           import('./features/sales/sale-list.component').then((m) => m.SaleListComponent),

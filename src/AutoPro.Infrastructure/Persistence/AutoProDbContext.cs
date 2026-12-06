@@ -21,6 +21,8 @@ public class AutoProDbContext(DbContextOptions<AutoProDbContext> options) : DbCo
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
     public DbSet<GoodsReceiptNote> GoodsReceiptNotes => Set<GoodsReceiptNote>();
     public DbSet<GoodsReceiptNoteLine> GoodsReceiptNoteLines => Set<GoodsReceiptNoteLine>();
+    public DbSet<Quotation> Quotations => Set<Quotation>();
+    public DbSet<QuotationLine> QuotationLines => Set<QuotationLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -148,6 +150,37 @@ public class AutoProDbContext(DbContextOptions<AutoProDbContext> options) : DbCo
             e.HasKey(x => x.Id);
             e.Property(x => x.Note).HasMaxLength(500);
             e.HasOne(x => x.ServiceJob).WithMany(j => j.StatusHistory).HasForeignKey(x => x.ServiceJobId);
+        });
+
+        modelBuilder.Entity<Quotation>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.QuotationNumber).HasMaxLength(32).IsRequired();
+            e.HasIndex(x => x.QuotationNumber).IsUnique();
+            e.HasIndex(x => x.CreatedAtUtc);
+            e.HasIndex(x => x.CustomerId);
+            e.Property(x => x.JobTypeOtherDescription).HasMaxLength(200);
+            e.Property(x => x.CustomServiceChargeLkr).HasPrecision(18, 2);
+            e.Property(x => x.ServiceChargeLkr).HasPrecision(18, 2);
+            e.Property(x => x.Notes).HasMaxLength(500);
+            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Vehicle).WithMany().HasForeignKey(x => x.VehicleId)
+                .OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.CreatedByUser).WithMany().HasForeignKey(x => x.CreatedByUserId);
+        });
+
+        modelBuilder.Entity<QuotationLine>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Description).HasMaxLength(512).IsRequired();
+            e.Property(x => x.Quantity).HasPrecision(18, 3);
+            e.Property(x => x.UnitPrice).HasPrecision(18, 2);
+            e.Property(x => x.VendorName).HasMaxLength(200);
+            e.HasOne(x => x.Quotation).WithMany(q => q.Lines).HasForeignKey(x => x.QuotationId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.InventoryItem).WithMany().HasForeignKey(x => x.InventoryItemId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<PurchaseOrder>(e =>

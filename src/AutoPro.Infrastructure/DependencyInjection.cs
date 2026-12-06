@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<JobNumberGenerator>();
         services.AddScoped<GoodsReceiptNumberGenerator>();
         services.AddScoped<PurchaseOrderNumberGenerator>();
+        services.AddScoped<QuotationNumberGenerator>();
         services.AddScoped<IInventoryStockAdjuster, InventoryStockAdjuster>();
         services.AddScoped<IGoodsReceiptPostingService, GoodsReceiptPostingService>();
         services.AddScoped<IJobInvoiceFinalizer, JobInvoiceFinalizer>();

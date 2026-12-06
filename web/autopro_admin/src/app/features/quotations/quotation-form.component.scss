@@ -1,0 +1,37 @@
+@import '../jobs/job-create.component.scss';
+@import '../jobs/job-detail.component.scss';
+
+.danger {
+  color: var(--ap-danger);
+}
+
+.vehicle-field {
+  margin-top: 1rem;
+}
+
+.customer-summary .name {
+  font-weight: 600;
+  margin: 0;
+}
+
+.customer-summary .plate {
+  margin: 0.35rem 0 0;
+}
+
+.section-head {
+  margin-bottom: 0.75rem;
+}
+
+.lines-table {
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+.total-card .form-actions {
+  margin-top: 0.75rem;
+}
+
+.bill-footnote {
+  margin-top: 1rem;
+  max-width: 36rem;
+}

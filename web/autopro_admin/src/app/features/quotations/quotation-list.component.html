@@ -1,0 +1,83 @@
+<div class="page-header">
+  <div>
+    <h1>Quotations</h1>
+    <p class="lede">Prepare price estimates for customers before opening a workshop job.</p>
+  </div>
+  <div class="actions">
+    <a routerLink="/quotations/new" class="btn-primary">New quotation</a>
+    <button type="button" class="ghost" (click)="load()" [disabled]="loading()">Refresh</button>
+  </div>
+</div>
+
+<form class="search" (submit)="onSearchSubmit($event)">
+  <input
+    type="search"
+    name="q"
+    placeholder="Quotation no., customer, plate, or phone"
+    [ngModel]="searchQuery()"
+    (ngModelChange)="searchQuery.set($event)"
+    autocomplete="off"
+  />
+  <button type="submit" class="ghost" [disabled]="loading()">Search</button>
+  @if (searchQuery().trim()) {
+    <button type="button" class="ghost" (click)="clearSearch()">Clear</button>
+  }
+</form>
+
+@if (error()) {
+  <div class="alert">{{ error() }}</div>
+}
+
+@if (loading()) {
+  <p class="muted">Loading quotations…</p>
+} @else if (items().length === 0) {
+  <div class="empty">
+    @if (searchQuery().trim()) {
+      <p>No quotations match your search.</p>
+      <p class="muted">
+        <button type="button" class="linkish inline" (click)="clearSearch()">Clear search</button>
+        or <a routerLink="/quotations/new">create a quotation</a>.
+      </p>
+    } @else {
+      <p>No quotations yet.</p>
+      <p class="muted">
+        <a routerLink="/quotations/new">Create your first quotation</a> when a customer asks for pricing before work starts.
+      </p>
+    }
+  </div>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Quotation</th>
+          <th>Customer</th>
+          <th>Vehicle</th>
+          <th>Service</th>
+          <th class="num">Total</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of items(); track row.id) {
+          <tr class="row-nav" tabindex="0" [routerLink]="['/quotations', row.id]">
+            <td class="mono">{{ row.quotationNumber }}</td>
+            <td>{{ row.customerName }}</td>
+            <td>{{ row.plateNumber ?? '—' }}</td>
+            <td>{{ row.jobTypeLabel }}</td>
+            <td class="num">{{ row.totalLkr | currency: 'LKR ' : 'symbol' : '1.2-2' }}</td>
+            <td>{{ row.createdAtUtc | date: 'mediumDate' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <app-pagination
+    [page]="page()"
+    [pageSize]="pageSize()"
+    [totalCount]="totalCount()"
+    [disabled]="loading()"
+    (pageChange)="page.set($event); load()"
+  />
+}
