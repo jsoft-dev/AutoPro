@@ -31,7 +31,7 @@ export interface QuotationDetail {
   customerPhone: string;
   vehicleId: string | null;
   plateNumber: string | null;
-  jobType: WorkshopJobType;
+  jobType: WorkshopJobType | null;
   jobTypeOtherDescription: string | null;
   jobTypeLabel: string;
   customServiceChargeLkr: number | null;
@@ -56,7 +56,7 @@ export interface QuotationLineWritePayload {
 export interface QuotationWritePayload {
   customerId: string;
   vehicleId: string | null;
-  jobType: WorkshopJobType;
+  jobType: WorkshopJobType | null;
   jobTypeOtherDescription: string | null;
   customServiceChargeLkr: number | null;
   notes: string | null;

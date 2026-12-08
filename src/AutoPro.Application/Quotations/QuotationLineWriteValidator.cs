@@ -23,12 +23,12 @@ public static class QuotationLineWriteValidator
 
             var description = line.Description.Trim();
             if (string.IsNullOrEmpty(description))
-                return "Description is required.";
+                return "Item description is required.";
         }
         else
         {
             if (string.IsNullOrWhiteSpace(line.Description))
-                return "Description is required.";
+                return "Item description is required.";
         }
 
         return null;

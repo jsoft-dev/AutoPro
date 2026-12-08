@@ -13,7 +13,7 @@ public class Quotation
     public Guid? VehicleId { get; set; }
     public Vehicle? Vehicle { get; set; }
 
-    public JobType JobType { get; set; }
+    public JobType? JobType { get; set; }
     public string? JobTypeOtherDescription { get; set; }
     public decimal? CustomServiceChargeLkr { get; set; }
     /// <summary>Service charge snapshot at save time for stable reprints.</summary>

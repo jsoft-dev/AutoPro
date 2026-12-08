@@ -7,7 +7,7 @@ public record QuotationAdminListItemResponse(
     string QuotationNumber,
     string CustomerName,
     string? PlateNumber,
-    JobType JobType,
+    JobType? JobType,
     string JobTypeLabel,
     decimal TotalLkr,
     DateTime CreatedAtUtc);
@@ -31,7 +31,7 @@ public record QuotationAdminDetailResponse(
     string CustomerPhone,
     Guid? VehicleId,
     string? PlateNumber,
-    JobType JobType,
+    JobType? JobType,
     string? JobTypeOtherDescription,
     string JobTypeLabel,
     decimal? CustomServiceChargeLkr,
@@ -54,7 +54,7 @@ public record QuotationLineWriteRequest(
 public record CreateQuotationRequest(
     Guid CustomerId,
     Guid? VehicleId,
-    JobType JobType,
+    JobType? JobType,
     string? JobTypeOtherDescription,
     decimal? CustomServiceChargeLkr,
     string? Notes,
@@ -63,7 +63,7 @@ public record CreateQuotationRequest(
 public record UpdateQuotationRequest(
     Guid CustomerId,
     Guid? VehicleId,
-    JobType JobType,
+    JobType? JobType,
     string? JobTypeOtherDescription,
     decimal? CustomServiceChargeLkr,
     string? Notes,

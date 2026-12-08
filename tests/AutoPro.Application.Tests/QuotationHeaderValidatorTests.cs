@@ -77,4 +77,32 @@ public class QuotationHeaderValidatorTests
 
         Assert.Null(error);
     }
+
+    [Fact]
+    public void When_job_type_omitted_with_valid_customer_then_validation_succeeds()
+    {
+        var error = QuotationHeaderValidator.Validate(
+            customerId: Guid.NewGuid(),
+            vehicleId: null,
+            vehicleCustomerId: null,
+            jobType: null,
+            otherDescription: null,
+            customServiceChargeLkr: null);
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void When_job_type_omitted_but_other_fields_sent_then_validation_fails()
+    {
+        var error = QuotationHeaderValidator.Validate(
+            customerId: Guid.NewGuid(),
+            vehicleId: null,
+            vehicleCustomerId: null,
+            jobType: null,
+            otherDescription: "Custom",
+            customServiceChargeLkr: 100m);
+
+        Assert.Equal("Do not send a job description or charge when no service is selected.", error);
+    }
 }
