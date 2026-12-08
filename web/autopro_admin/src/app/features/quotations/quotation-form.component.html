@@ -91,10 +91,12 @@
 
     <section class="card">
         <h2>Service</h2>
+        <p class="muted small">Optional. No service charge when unset.</p>
         <form [formGroup]="headerForm" class="form-grid" (ngSubmit)="save()">
           <label class="span-2">
             <span class="label">Job type</span>
             <select formControlName="jobType">
+              <option value="">No service</option>
               @for (t of jobTypes; track t.value) {
                 <option [value]="t.value">{{ t.label }}</option>
               }
@@ -162,7 +164,7 @@
             } @else {
               <form [formGroup]="lineForm" class="form-grid purchase-add" (ngSubmit)="addExternalLine()">
                 <label class="span-2">
-                  <span class="label">Description</span>
+                  <span class="label">Item description</span>
                   <input type="text" formControlName="description" />
                   <app-field-error [message]="lineErrors.get('description')" />
                 </label>
@@ -196,7 +198,7 @@
             <table class="lines-table">
               <thead>
                 <tr>
-                  <th>Description</th>
+                  <th>Item description</th>
                   <th class="num">Qty</th>
                   <th class="num">Unit</th>
                   <th class="num">Amount</th>
@@ -236,7 +238,13 @@
       <section class="card total-card">
         <h2>Estimated total</h2>
         <p class="total">{{ draftTotal() | currency: 'LKR ' : 'symbol' : '1.2-2' }}</p>
-        <p class="muted small">Service charge uses business settings when saved (snapshot on the quotation).</p>
+        <p class="muted small">
+          @if (headerForm.controls.jobType.value) {
+            Service charge uses business settings when saved (snapshot on the quotation).
+          } @else {
+            No service charge while job type is unset.
+          }
+        </p>
         @if (showSaveActions()) {
           <div class="form-actions">
             <button
@@ -322,20 +330,27 @@
               <p>Vehicle <strong>{{ q.plateNumber }}</strong></p>
             }
           </div>
-          <div class="bill-party">
-            <h2>Service</h2>
-            <p class="bill-party-name">{{ q.jobTypeLabel }}</p>
-            @if (q.notes) {
+          @if (q.jobType) {
+            <div class="bill-party">
+              <h2>Service</h2>
+              <p class="bill-party-name">{{ q.jobTypeLabel }}</p>
+              @if (q.notes) {
+                <p>{{ q.notes }}</p>
+              }
+            </div>
+          } @else if (q.notes) {
+            <div class="bill-party">
+              <h2>Notes</h2>
               <p>{{ q.notes }}</p>
-            }
-          </div>
+            </div>
+          }
         </section>
 
         <table class="bill-table">
           <thead>
             <tr>
               <th>#</th>
-              <th>Description</th>
+              <th>Item description</th>
               <th class="num">Qty</th>
               <th class="num">Unit (LKR)</th>
               <th class="num">Amount (LKR)</th>

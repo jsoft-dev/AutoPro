@@ -9,13 +9,10 @@ public static class QuotationHeaderValidator
         Guid customerId,
         Guid? vehicleId,
         Guid? vehicleCustomerId,
-        JobType jobType,
+        JobType? jobType,
         string? otherDescription,
         decimal? customServiceChargeLkr)
     {
-        if (jobType == JobType.StoreSale)
-            return "Store sales cannot be quoted as workshop jobs.";
-
         if (customerId == Guid.Empty)
             return "Select a customer for this quotation.";
 
@@ -28,6 +25,17 @@ public static class QuotationHeaderValidator
                 return "The selected vehicle does not belong to this customer.";
         }
 
-        return JobOtherTypeRules.Validate(jobType, otherDescription, customServiceChargeLkr);
+        if (jobType is null)
+        {
+            if (!string.IsNullOrWhiteSpace(otherDescription) || customServiceChargeLkr is not null)
+                return "Do not send a job description or charge when no service is selected.";
+
+            return null;
+        }
+
+        if (jobType == JobType.StoreSale)
+            return "Store sales cannot be quoted as workshop jobs.";
+
+        return JobOtherTypeRules.Validate(jobType.Value, otherDescription, customServiceChargeLkr);
     }
 }

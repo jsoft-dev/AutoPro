@@ -501,7 +501,7 @@ namespace AutoPro.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("JobType")
+                    b.Property<int?>("JobType")
                         .HasColumnType("integer");
 
                     b.Property<string>("JobTypeOtherDescription")

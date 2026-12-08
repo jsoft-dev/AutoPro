@@ -85,12 +85,8 @@ public class AdminQuotationsController(
             CustomerId = request.CustomerId,
             VehicleId = request.VehicleId,
             JobType = request.JobType,
-            JobTypeOtherDescription = request.JobType == JobType.Other
-                ? request.JobTypeOtherDescription!.Trim()
-                : null,
-            CustomServiceChargeLkr = request.JobType == JobType.Other
-                ? request.CustomServiceChargeLkr
-                : null,
+            JobTypeOtherDescription = QuotationJobTypeFields.OtherDescription(request.JobType, request.JobTypeOtherDescription),
+            CustomServiceChargeLkr = QuotationJobTypeFields.CustomServiceCharge(request.JobType, request.CustomServiceChargeLkr),
             ServiceChargeLkr = validation.ServiceChargeLkr,
             Notes = TrimOrNull(request.Notes),
             CreatedByUserId = CurrentUserId,
@@ -123,12 +119,8 @@ public class AdminQuotationsController(
         quotation.CustomerId = request.CustomerId;
         quotation.VehicleId = request.VehicleId;
         quotation.JobType = request.JobType;
-        quotation.JobTypeOtherDescription = request.JobType == JobType.Other
-            ? request.JobTypeOtherDescription!.Trim()
-            : null;
-        quotation.CustomServiceChargeLkr = request.JobType == JobType.Other
-            ? request.CustomServiceChargeLkr
-            : null;
+        quotation.JobTypeOtherDescription = QuotationJobTypeFields.OtherDescription(request.JobType, request.JobTypeOtherDescription);
+        quotation.CustomServiceChargeLkr = QuotationJobTypeFields.CustomServiceCharge(request.JobType, request.CustomServiceChargeLkr);
         quotation.ServiceChargeLkr = validation.ServiceChargeLkr;
         quotation.Notes = TrimOrNull(request.Notes);
         quotation.UpdatedAtUtc = DateTime.UtcNow;
@@ -187,7 +179,6 @@ public class AdminQuotationsController(
 
         return await BuildLinesAndChargeAsync(
             request.JobType,
-            request.JobTypeOtherDescription,
             request.CustomServiceChargeLkr,
             request.Lines,
             ct);
@@ -218,7 +209,6 @@ public class AdminQuotationsController(
 
         return await BuildLinesAndChargeAsync(
             request.JobType,
-            request.JobTypeOtherDescription,
             request.CustomServiceChargeLkr,
             request.Lines,
             ct);
@@ -235,8 +225,7 @@ public class AdminQuotationsController(
     }
 
     private async Task<WriteValidationResult> BuildLinesAndChargeAsync(
-        JobType jobType,
-        string? jobTypeOtherDescription,
+        JobType? jobType,
         decimal? customServiceChargeLkr,
         IReadOnlyList<QuotationLineWriteRequest> lineRequests,
         CancellationToken ct)
@@ -258,15 +247,26 @@ public class AdminQuotationsController(
             lines.Add(built.Line!);
         }
 
-        var tempJob = new ServiceJob
-        {
-            JobType = jobType,
-            CustomServiceChargeLkr = jobType == JobType.Other ? customServiceChargeLkr : null,
-        };
-        var configured = await JobTypeServicePriceLookup.GetConfiguredChargeAsync(db, jobType, ct);
-        var serviceCharge = JobServiceChargeResolver.EffectiveCharge(tempJob, configured);
+        var serviceCharge = await ResolveServiceChargeLkrAsync(jobType, customServiceChargeLkr, ct);
 
         return WriteValidationResult.Success(serviceCharge, lines);
+    }
+
+    private async Task<decimal> ResolveServiceChargeLkrAsync(
+        JobType? jobType,
+        decimal? customServiceChargeLkr,
+        CancellationToken ct)
+    {
+        if (jobType is null)
+            return 0m;
+
+        var tempJob = new ServiceJob
+        {
+            JobType = jobType.Value,
+            CustomServiceChargeLkr = jobType == JobType.Other ? customServiceChargeLkr : null,
+        };
+        var configured = await JobTypeServicePriceLookup.GetConfiguredChargeAsync(db, jobType.Value, ct);
+        return JobServiceChargeResolver.EffectiveCharge(tempJob, configured);
     }
 
     private async Task<(QuotationLine? Line, string? Error)> BuildLineEntityAsync(
@@ -287,7 +287,7 @@ public class AdminQuotationsController(
         if (string.IsNullOrEmpty(description) && inventoryItem is not null)
             description = inventoryItem.Name;
         if (string.IsNullOrEmpty(description))
-            return (null, "Description is required.");
+            return (null, "Item description is required.");
 
         var unitPrice = request.UnitPrice;
         if (unitPrice == 0 && inventoryItem is not null)
@@ -315,7 +315,7 @@ public class AdminQuotationsController(
             q.Customer.FullName,
             q.Vehicle?.PlateNumber,
             q.JobType,
-            JobTypeDisplay.Label(q.JobType, q.JobTypeOtherDescription),
+            JobTypeDisplay.QuotationLabel(q.JobType, q.JobTypeOtherDescription),
             TotalLkr(q),
             q.CreatedAtUtc);
 
@@ -330,7 +330,7 @@ public class AdminQuotationsController(
             q.Vehicle?.PlateNumber,
             q.JobType,
             q.JobTypeOtherDescription,
-            JobTypeDisplay.Label(q.JobType, q.JobTypeOtherDescription),
+            JobTypeDisplay.QuotationLabel(q.JobType, q.JobTypeOtherDescription),
             q.CustomServiceChargeLkr,
             q.ServiceChargeLkr,
             q.Notes,

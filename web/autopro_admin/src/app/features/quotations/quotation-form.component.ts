@@ -107,7 +107,7 @@ export class QuotationFormComponent implements OnInit {
   });
 
   readonly headerForm = this.fb.nonNullable.group({
-    jobType: ['Wash' as WorkshopJobType],
+    jobType: ['' as WorkshopJobType | ''],
     jobTypeOtherDescription: [''],
     customServiceChargeLkr: [''],
     notes: [''],
@@ -165,14 +165,15 @@ export class QuotationFormComponent implements OnInit {
     });
   }
 
-  serviceChargeHint(jobType: WorkshopJobType): number | null {
-    if (jobType === 'Other') return null;
+  serviceChargeHint(jobType: WorkshopJobType | ''): number | null {
+    if (!jobType || jobType === 'Other') return null;
     const row = this.jobTypePrices().find((p) => p.jobType === jobType);
     return row?.serviceChargeLkr ?? null;
   }
 
   estimatedServiceCharge(): number {
     const jobType = this.headerForm.controls.jobType.value;
+    if (!jobType) return 0;
     if (jobType === 'Other') {
       const text = this.headerForm.controls.customServiceChargeLkr.value.trim();
       const parsed = Number(text);
@@ -286,7 +287,7 @@ export class QuotationFormComponent implements OnInit {
     const description = raw.description.trim();
     const vendorName = raw.vendorName.trim();
     if (!description) {
-      this.lineErrors.set('description', 'Enter a description for this line.');
+      this.lineErrors.set('description', 'Enter an item description for this line.');
       return;
     }
     if (raw.quantity <= 0) {
@@ -328,7 +329,7 @@ export class QuotationFormComponent implements OnInit {
   }
 
   private persistQuotation(printAfterSave: boolean): void {
-    const jobType = this.headerForm.controls.jobType.value;
+    const jobType = this.resolvedJobType();
     const otherDesc = this.headerForm.controls.jobTypeOtherDescription.value.trim();
     const chargeText = this.headerForm.controls.customServiceChargeLkr.value.trim();
     const notes = this.headerForm.controls.notes.value.trim();
@@ -473,6 +474,12 @@ export class QuotationFormComponent implements OnInit {
       this.savedDetail.set(null);
       this.clearCustomer();
       this.lineDrafts.set([]);
+      this.headerForm.reset({
+        jobType: '',
+        jobTypeOtherDescription: '',
+        customServiceChargeLkr: '',
+        notes: '',
+      });
       this.loading.set(false);
       return;
     }
@@ -504,7 +511,7 @@ export class QuotationFormComponent implements OnInit {
     this.selectedVehicleId.set(detail.vehicleId);
     this.loadCustomerVehicles(detail.customerId);
     this.headerForm.patchValue({
-      jobType: detail.jobType,
+      jobType: detail.jobType ?? '',
       jobTypeOtherDescription: detail.jobTypeOtherDescription ?? '',
       customServiceChargeLkr:
         detail.customServiceChargeLkr != null ? String(detail.customServiceChargeLkr) : '',
@@ -584,7 +591,7 @@ export class QuotationFormComponent implements OnInit {
       return true;
     }
 
-    const jobType = this.headerForm.controls.jobType.value;
+    const jobType = this.resolvedJobType();
     const otherDesc = this.headerForm.controls.jobTypeOtherDescription.value.trim();
     const chargeText = this.headerForm.controls.customServiceChargeLkr.value.trim();
     const notes = this.headerForm.controls.notes.value.trim();
@@ -653,9 +660,14 @@ export class QuotationFormComponent implements OnInit {
     );
   }
 
+  private resolvedJobType(): WorkshopJobType | null {
+    const value = this.headerForm.controls.jobType.value;
+    return value === '' ? null : value;
+  }
+
   private buildPayload(
     customerId: string,
-    jobType: WorkshopJobType,
+    jobType: WorkshopJobType | null,
     otherDesc: string,
     chargeText: string,
     notes: string,
