@@ -462,6 +462,12 @@ namespace AutoPro.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<TimeOnly>("WorkshopDayEndLocal")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly>("WorkshopDayStartLocal")
+                        .HasColumnType("time without time zone");
+
                     b.HasKey("Id");
 
                     b.ToTable("OrganizationSettings");

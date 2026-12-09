@@ -1,3 +1,4 @@
+using AutoPro.Application.BusinessSettings;
 using AutoPro.Application.Contracts.BusinessSettings;
 using AutoPro.Domain.Entities;
 using AutoPro.Domain.Enums;
@@ -41,9 +42,17 @@ public class AdminBusinessSettingsController(
         if (tagline?.Length > 200)
             return BadRequest(new { message = "Tagline is too long." });
 
+        var hoursError = OrganizationWorkshopHoursValidator.Validate(
+            request.WorkshopDayStartLocal,
+            request.WorkshopDayEndLocal);
+        if (hoursError is not null)
+            return BadRequest(new { message = hoursError });
+
         var row = await EnsureOrganizationAsync(ct);
         row.OrganizationName = name;
         row.Tagline = tagline;
+        row.WorkshopDayStartLocal = request.WorkshopDayStartLocal;
+        row.WorkshopDayEndLocal = request.WorkshopDayEndLocal;
         row.UpdatedAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
 
@@ -176,6 +185,8 @@ public class AdminBusinessSettingsController(
         {
             Id = OrganizationSettings.SingletonId,
             OrganizationName = string.Empty,
+            WorkshopDayStartLocal = new TimeOnly(8, 0),
+            WorkshopDayEndLocal = new TimeOnly(18, 0),
             UpdatedAtUtc = DateTime.UtcNow,
         };
         db.OrganizationSettings.Add(row);
@@ -198,6 +209,8 @@ public class AdminBusinessSettingsController(
             row.Tagline,
             hasLogo,
             logoUrl,
+            row.WorkshopDayStartLocal,
+            row.WorkshopDayEndLocal,
             row.UpdatedAtUtc);
     }
 

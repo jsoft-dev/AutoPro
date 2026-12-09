@@ -17,12 +17,16 @@ export interface OrganizationSettings {
   tagline: string | null;
   hasLogo: boolean;
   logoUrl: string | null;
+  workshopDayStartLocal: string;
+  workshopDayEndLocal: string;
   updatedAtUtc: string;
 }
 
 export interface OrganizationSettingsUpdate {
   organizationName: string;
   tagline: string | null;
+  workshopDayStartLocal: string;
+  workshopDayEndLocal: string;
 }
 
 export function organizationDisplayName(settings: OrganizationSettings | null): string {

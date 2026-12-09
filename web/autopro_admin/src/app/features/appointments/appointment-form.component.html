@@ -100,15 +100,37 @@
     <section class="card">
       <h2>Schedule</h2>
       <form [formGroup]="scheduleForm" class="form-grid" (ngSubmit)="save()">
-        <label>
-          <span class="label">Start</span>
-          <input type="datetime-local" formControlName="scheduledStartLocal" />
-        </label>
-        <label>
-          <span class="label">End (optional)</span>
-          <input type="datetime-local" formControlName="scheduledEndLocal" />
-        </label>
-        <p class="hint span-2 muted small">Times are stored in UTC. Your browser timezone is used when editing.</p>
+        <div class="schedule-fields span-2">
+          <label>
+            <span class="label">Date</span>
+            <input
+              type="date"
+              formControlName="scheduledStartDate"
+              (change)="onStartScheduleChange()"
+            />
+          </label>
+          <label>
+            <span class="label">Start time</span>
+            <select formControlName="scheduledStartSlot" (change)="onStartScheduleChange()">
+              @for (slot of startSlotOptions(); track slot.value) {
+                <option [value]="slot.value">{{ slot.label }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span class="label">End time (optional)</span>
+            <select formControlName="scheduledEndSlot" (change)="onEndSlotChange()">
+              <option value="">—</option>
+              @for (slot of endSlotChoices(); track slot.value) {
+                <option [value]="slot.value">{{ slot.label }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <p class="hint span-2 muted small">
+          Pick 15-minute slots within workshop hours ({{ workshopHours().startLocal }}–{{ workshopHours().endLocal }} local).
+          Times are stored in UTC using your browser timezone.
+        </p>
 
         <h3 class="span-2 subsection">Service & notes</h3>
         <label class="span-2">

@@ -5,8 +5,12 @@ public record OrganizationSettingsResponse(
     string? Tagline,
     bool HasLogo,
     string? LogoUrl,
+    TimeOnly WorkshopDayStartLocal,
+    TimeOnly WorkshopDayEndLocal,
     DateTime UpdatedAtUtc);
 
 public record UpdateOrganizationSettingsRequest(
     string OrganizationName,
-    string? Tagline);
+    string? Tagline,
+    TimeOnly WorkshopDayStartLocal,
+    TimeOnly WorkshopDayEndLocal);
