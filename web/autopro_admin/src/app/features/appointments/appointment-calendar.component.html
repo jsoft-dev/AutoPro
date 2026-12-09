@@ -1,0 +1,47 @@
+<div class="page-header">
+  <div>
+    <h1>Appointment calendar</h1>
+    <p class="lede">Scheduled appointments per UTC day — click a count to open the list.</p>
+  </div>
+  <div class="actions">
+    <a routerLink="/appointments" class="ghost btn-link">← List</a>
+    <button type="button" class="ghost" (click)="goToToday()" [disabled]="loading()">This month</button>
+    <button type="button" class="ghost" (click)="loadMonth()" [disabled]="loading()">Refresh</button>
+  </div>
+</div>
+
+<div class="calendar-nav">
+  <button type="button" class="ghost" (click)="prevMonth()" [disabled]="loading()">← Previous</button>
+  <h2 class="month-title">{{ monthTitle() }}</h2>
+  <button type="button" class="ghost" (click)="nextMonth()" [disabled]="loading()">Next →</button>
+</div>
+
+@if (error()) {
+  <div class="alert">{{ error() }}</div>
+}
+
+@if (loading()) {
+  <p class="muted">Loading calendar…</p>
+} @else {
+  <div class="calendar-grid">
+    @for (label of weekdayLabels; track label) {
+      <div class="weekday">{{ label }}</div>
+    }
+    @for (cell of cells(); track cell.dateUtcIso) {
+      <button
+        type="button"
+        class="day"
+        [class.muted-day]="!cell.inMonth"
+        [class.has-items]="cell.count > 0"
+        [disabled]="!cell.inMonth || cell.count === 0"
+        (click)="openDay(cell)"
+      >
+        <span class="day-num">{{ cell.day }}</span>
+        @if (cell.inMonth && cell.count > 0) {
+          <span class="count">{{ cell.count }}</span>
+        }
+      </button>
+    }
+  </div>
+  <p class="muted small note">Counts include up to 100 appointments in the month query. Use list search for large days.</p>
+}

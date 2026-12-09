@@ -78,6 +78,34 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'appointments',
+        loadComponent: () =>
+          import('./features/appointments/appointment-list.component').then(
+            (m) => m.AppointmentListComponent,
+          ),
+      },
+      {
+        path: 'appointments/calendar',
+        loadComponent: () =>
+          import('./features/appointments/appointment-calendar.component').then(
+            (m) => m.AppointmentCalendarComponent,
+          ),
+      },
+      {
+        path: 'appointments/new',
+        loadComponent: () =>
+          import('./features/appointments/appointment-form.component').then(
+            (m) => m.AppointmentFormComponent,
+          ),
+      },
+      {
+        path: 'appointments/:id',
+        loadComponent: () =>
+          import('./features/appointments/appointment-form.component').then(
+            (m) => m.AppointmentFormComponent,
+          ),
+      },
+      {
         path: 'sales',
         loadComponent: () =>
           import('./features/sales/sale-list.component').then((m) => m.SaleListComponent),

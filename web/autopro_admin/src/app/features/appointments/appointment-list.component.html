@@ -1,0 +1,99 @@
+<div class="page-header">
+  <div>
+    <h1>Appointments</h1>
+    <p class="lede">Plan customer visits before opening workshop jobs.</p>
+  </div>
+  <div class="actions">
+    <a routerLink="/appointments/new" class="btn-primary">New appointment</a>
+    <a routerLink="/appointments/calendar" class="ghost btn-link">Calendar</a>
+    <button type="button" class="ghost" (click)="load()" [disabled]="loading()">Refresh</button>
+  </div>
+</div>
+
+@if (filter() === 'day' && dayFilterLabel()) {
+  <div class="day-banner">
+    <span>Showing appointments for <strong>{{ dayFilterLabel() }}</strong> (UTC)</span>
+    <button type="button" class="ghost small" (click)="clearDayFilter()">Clear day filter</button>
+  </div>
+}
+
+<div class="filters" role="tablist">
+  @for (f of filters; track f.key) {
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="filter() === f.key"
+      class="filter"
+      [class.active]="filter() === f.key"
+      (click)="setFilter(f.key)"
+    >
+      <span class="filter__label">{{ f.label }}</span>
+      <span class="filter__desc">{{ f.description }}</span>
+    </button>
+  }
+</div>
+
+<form class="search" (submit)="onSearchSubmit($event)">
+  <input
+    type="search"
+    name="q"
+    placeholder="Customer, plate, phone, or notes"
+    [ngModel]="searchQuery()"
+    (ngModelChange)="searchQuery.set($event)"
+    autocomplete="off"
+  />
+  <button type="submit" class="ghost" [disabled]="loading()">Search</button>
+  @if (searchQuery().trim()) {
+    <button type="button" class="ghost" (click)="clearSearch()">Clear</button>
+  }
+</form>
+
+@if (error()) {
+  <div class="alert">{{ error() }}</div>
+}
+
+@if (loading()) {
+  <p class="muted">Loading appointments…</p>
+} @else if (items().length === 0) {
+  <div class="empty">
+    <p>No appointments in this view.</p>
+    <p class="muted">
+      <a routerLink="/appointments/new">Schedule an appointment</a> or try another filter.
+    </p>
+  </div>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Start</th>
+          <th>Customer</th>
+          <th>Phone</th>
+          <th>Vehicle</th>
+          <th>Service</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of items(); track row.id) {
+          <tr class="row-nav" tabindex="0" [routerLink]="['/appointments', row.id]">
+            <td>{{ row.scheduledStartUtc | date: 'medium' }}</td>
+            <td>{{ row.customerName }}</td>
+            <td>{{ row.customerPhone }}</td>
+            <td>{{ row.plateNumber ?? '—' }}</td>
+            <td>{{ row.jobTypeLabel }}</td>
+            <td>{{ statusLabel(row.status) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <app-pagination
+    [page]="page()"
+    [pageSize]="pageSize()"
+    [totalCount]="totalCount()"
+    [disabled]="loading()"
+    (pageChange)="page.set($event); load()"
+  />
+}

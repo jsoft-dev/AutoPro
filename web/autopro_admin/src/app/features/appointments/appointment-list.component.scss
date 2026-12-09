@@ -1,0 +1,20 @@
+@import '../quotations/quotation-list.component.scss';
+@import '../jobs/job-list.component.scss';
+
+.day-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  background: var(--ap-card);
+  border: 1px solid var(--ap-border);
+}
+
+.btn-link {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}

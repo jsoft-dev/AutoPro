@@ -1,0 +1,71 @@
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.month-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.35rem;
+}
+
+.weekday {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ap-muted);
+  padding: 0.35rem;
+}
+
+.day {
+  min-height: 4.5rem;
+  border: 1px solid var(--ap-border);
+  border-radius: 8px;
+  background: var(--ap-card);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  cursor: default;
+}
+
+.day.muted-day {
+  opacity: 0.45;
+}
+
+.day.has-items:not(:disabled) {
+  cursor: pointer;
+  border-color: var(--ap-primary);
+}
+
+.day.has-items:not(:disabled):hover {
+  background: color-mix(in srgb, var(--ap-primary) 8%, var(--ap-card));
+}
+
+.day-num {
+  font-weight: 600;
+}
+
+.count {
+  margin-top: auto;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ap-primary);
+}
+
+.note {
+  margin-top: 1rem;
+}
+
+.btn-link {
+  text-decoration: none;
+}
