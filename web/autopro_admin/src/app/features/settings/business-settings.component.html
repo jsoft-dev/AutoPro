@@ -2,7 +2,8 @@
   <div>
     <h1>Business settings</h1>
     <p class="lede">
-      Organization details appear on printed invoices. Job type prices apply when a job is completed.
+      Organization details appear on printed invoices. Workshop hours drive 15-minute appointment slots.
+      Job type prices apply when a job is completed.
     </p>
   </div>
   <div class="actions">
@@ -56,6 +57,26 @@
             placeholder="e.g. Vehicle service &amp; repairs"
           />
         </label>
+        <div class="workshop-hours-row">
+          <label class="field">
+            Workshop opens
+            <input
+              type="time"
+              step="900"
+              [ngModel]="workshopStartDraft()"
+              (ngModelChange)="setWorkshopStart($event)"
+            />
+          </label>
+          <label class="field">
+            Workshop closes
+            <input
+              type="time"
+              step="900"
+              [ngModel]="workshopEndDraft()"
+              (ngModelChange)="setWorkshopEnd($event)"
+            />
+          </label>
+        </div>
         <div class="form-actions">
           <button
             type="button"

@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { forkJoin } from 'rxjs';
 
 import { AppointmentsService } from '../../services/appointments.service';
 import { CustomersService } from '../../services/customers.service';
@@ -17,11 +18,22 @@ import { JobTypePrice } from '../../models/business-settings.models';
 import {
   AppointmentDetail,
   appointmentStatusLabel,
-  datetimeLocalValueToUtcIso,
-  utcIsoToDatetimeLocalValue,
 } from '../../models/appointment.models';
 import { WorkshopJobType } from '../../models/job.models';
 import { ConfirmDialogComponent } from '../../shared/confirm-dialog.component';
+import {
+  buildEndSlots,
+  buildStartSlots,
+  combinedEndAfterStart,
+  defaultAppointmentStart,
+  endSlotsAfterStart,
+  ensureSlotInOptions,
+  localDateAndSlotToUtcIso,
+  organizationToWorkshopHours,
+  TimeSlotOption,
+  utcIsoToLocalDateAndSlot,
+  WorkshopHours,
+} from '../../core/workshop-time-slots';
 
 @Component({
   selector: 'app-appointment-form',
@@ -59,6 +71,13 @@ export class AppointmentFormComponent implements OnInit {
   readonly selectedVehicleId = signal<string | null>(null);
   readonly jobTypePrices = signal<JobTypePrice[]>([]);
 
+  readonly workshopHours = signal<WorkshopHours>(organizationToWorkshopHours(null));
+  readonly startSlotOptions = signal<TimeSlotOption[]>([]);
+  readonly endSlotOptions = signal<TimeSlotOption[]>([]);
+
+  private readonly settingsReady = signal(false);
+  private pendingRouteId: string | null = null;
+
   readonly jobTypes: { value: WorkshopJobType; label: string }[] = [
     { value: 'Wash', label: 'Wash' },
     { value: 'FullService', label: 'Full service' },
@@ -75,8 +94,9 @@ export class AppointmentFormComponent implements OnInit {
   });
 
   readonly scheduleForm = this.fb.nonNullable.group({
-    scheduledStartLocal: [''],
-    scheduledEndLocal: [''],
+    scheduledStartDate: [''],
+    scheduledStartSlot: [''],
+    scheduledEndSlot: [''],
     jobType: ['' as WorkshopJobType | ''],
     jobTypeOtherDescription: [''],
     customServiceChargeLkr: [''],
@@ -86,14 +106,26 @@ export class AppointmentFormComponent implements OnInit {
   statusLabel = appointmentStatusLabel;
 
   ngOnInit(): void {
-    this.settingsApi.getJobTypePrices().subscribe({
-      next: (prices) => this.jobTypePrices.set(prices),
-      error: () => this.jobTypePrices.set([]),
+    forkJoin({
+      prices: this.settingsApi.getJobTypePrices(),
+      organization: this.settingsApi.getOrganization(),
+    }).subscribe({
+      next: ({ prices, organization }) => {
+        this.jobTypePrices.set(prices);
+        this.applyWorkshopHours(organization);
+        this.settingsReady.set(true);
+        this.loadRoute(this.pendingRouteId ?? this.route.snapshot.paramMap.get('id'));
+      },
+      error: () => {
+        this.jobTypePrices.set([]);
+        this.applyWorkshopHours(null);
+        this.settingsReady.set(true);
+        this.loadRoute(this.pendingRouteId ?? this.route.snapshot.paramMap.get('id'));
+      },
     });
 
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const id = params.get('id');
-      this.loadRoute(id);
+      this.loadRoute(params.get('id'));
     });
   }
 
@@ -101,6 +133,24 @@ export class AppointmentFormComponent implements OnInit {
     if (!jobType || jobType === 'Other') return null;
     const row = this.jobTypePrices().find((p) => p.jobType === jobType);
     return row?.serviceChargeLkr ?? null;
+  }
+
+  endSlotChoices(): TimeSlotOption[] {
+    const startDate = this.scheduleForm.controls.scheduledStartDate.value.trim();
+    const startSlot = this.scheduleForm.controls.scheduledStartSlot.value.trim();
+    const options = this.endSlotOptions();
+    if (!startDate || !startSlot) {
+      return options;
+    }
+    return endSlotsAfterStart(startDate, startSlot, options);
+  }
+
+  onStartScheduleChange(): void {
+    this.clearEndWhenInvalid();
+  }
+
+  onEndSlotChange(): void {
+    this.clearEndWhenInvalid();
   }
 
   onCustomerSearchInput(value: string): void {
@@ -193,26 +243,33 @@ export class AppointmentFormComponent implements OnInit {
   }
 
   private loadRoute(id: string | null): void {
-    this.pageError.set(null);
-    if (!id || id === 'new') {
-      this.createMode.set(true);
-      this.appointmentId.set(null);
-      this.savedDetail.set(null);
-      this.isReadOnly.set(false);
-      this.clearCustomer();
-      this.scheduleForm.reset({
-        scheduledStartLocal: '',
-        scheduledEndLocal: '',
-        jobType: '',
-        jobTypeOtherDescription: '',
-        customServiceChargeLkr: '',
-        notes: '',
-      });
-      this.scheduleForm.enable();
-      this.loading.set(false);
+    this.pendingRouteId = id;
+    if (!this.settingsReady()) {
+      this.loading.set(true);
       return;
     }
 
+    this.pageError.set(null);
+    if (!id || id === 'new') {
+      this.beginCreateMode();
+      return;
+    }
+
+    this.beginEditMode(id);
+  }
+
+  private beginCreateMode(): void {
+    this.createMode.set(true);
+    this.appointmentId.set(null);
+    this.savedDetail.set(null);
+    this.isReadOnly.set(false);
+    this.clearCustomer();
+    this.applyCreateScheduleDefaults();
+    this.scheduleForm.enable();
+    this.loading.set(false);
+  }
+
+  private beginEditMode(id: string): void {
     this.createMode.set(false);
     this.appointmentId.set(id);
     this.loading.set(true);
@@ -228,6 +285,28 @@ export class AppointmentFormComponent implements OnInit {
     });
   }
 
+  private applyWorkshopHours(organization: { workshopDayStartLocal?: string; workshopDayEndLocal?: string } | null): void {
+    const hours = organizationToWorkshopHours(organization);
+    this.workshopHours.set(hours);
+    this.startSlotOptions.set(buildStartSlots(hours));
+    this.endSlotOptions.set(buildEndSlots(hours));
+  }
+
+  private applyCreateScheduleDefaults(): void {
+    const defaults = defaultAppointmentStart(this.workshopHours());
+    this.startSlotOptions.set(buildStartSlots(this.workshopHours()));
+    this.endSlotOptions.set(buildEndSlots(this.workshopHours()));
+    this.scheduleForm.reset({
+      scheduledStartDate: defaults.date,
+      scheduledStartSlot: defaults.slot,
+      scheduledEndSlot: '',
+      jobType: '',
+      jobTypeOtherDescription: '',
+      customServiceChargeLkr: '',
+      notes: '',
+    });
+  }
+
   private applyDetail(detail: AppointmentDetail): void {
     this.appointmentId.set(detail.id);
     this.savedDetail.set(detail);
@@ -240,11 +319,31 @@ export class AppointmentFormComponent implements OnInit {
     });
     this.selectedVehicleId.set(detail.vehicleId);
     this.loadCustomerVehicles(detail.customerId);
+
+    const start = utcIsoToLocalDateAndSlot(detail.scheduledStartUtc);
+    this.startSlotOptions.set(
+      ensureSlotInOptions(start.slot, buildStartSlots(this.workshopHours())),
+    );
+
+    let endSlot = '';
+    if (detail.scheduledEndUtc) {
+      const end = utcIsoToLocalDateAndSlot(detail.scheduledEndUtc);
+      if (end.date === start.date) {
+        endSlot = end.slot;
+        this.endSlotOptions.set(
+          ensureSlotInOptions(end.slot, buildEndSlots(this.workshopHours())),
+        );
+      } else {
+        this.endSlotOptions.set(buildEndSlots(this.workshopHours()));
+      }
+    } else {
+      this.endSlotOptions.set(buildEndSlots(this.workshopHours()));
+    }
+
     this.scheduleForm.patchValue({
-      scheduledStartLocal: utcIsoToDatetimeLocalValue(detail.scheduledStartUtc),
-      scheduledEndLocal: detail.scheduledEndUtc
-        ? utcIsoToDatetimeLocalValue(detail.scheduledEndUtc)
-        : '',
+      scheduledStartDate: start.date,
+      scheduledStartSlot: start.slot,
+      scheduledEndSlot: endSlot,
       jobType: detail.jobType ?? '',
       jobTypeOtherDescription: detail.jobTypeOtherDescription ?? '',
       customServiceChargeLkr:
@@ -265,10 +364,34 @@ export class AppointmentFormComponent implements OnInit {
     });
   }
 
+  private clearEndWhenInvalid(): void {
+    const endSlot = this.scheduleForm.controls.scheduledEndSlot.value.trim();
+    if (!endSlot) {
+      return;
+    }
+
+    const startDate = this.scheduleForm.controls.scheduledStartDate.value.trim();
+    const startSlot = this.scheduleForm.controls.scheduledStartSlot.value.trim();
+    if (!startDate || !startSlot) {
+      return;
+    }
+
+    if (!combinedEndAfterStart(startDate, startSlot, startDate, endSlot)) {
+      this.scheduleForm.controls.scheduledEndSlot.setValue('');
+    }
+  }
+
   private persistAppointment(): void {
-    const startLocal = this.scheduleForm.controls.scheduledStartLocal.value.trim();
-    if (!startLocal) {
-      this.fieldError.set('Enter the appointment date and time.');
+    const startDate = this.scheduleForm.controls.scheduledStartDate.value.trim();
+    const startSlot = this.scheduleForm.controls.scheduledStartSlot.value.trim();
+    if (!startDate || !startSlot) {
+      this.fieldError.set('Choose the appointment date and start time slot.');
+      return;
+    }
+
+    const endSlot = this.scheduleForm.controls.scheduledEndSlot.value.trim();
+    if (endSlot && !combinedEndAfterStart(startDate, startSlot, startDate, endSlot)) {
+      this.fieldError.set('End time must be after the start time on the same day.');
       return;
     }
 
@@ -293,7 +416,6 @@ export class AppointmentFormComponent implements OnInit {
 
     this.resolveCustomerForSave()
       .then((customer) => {
-        const endLocal = this.scheduleForm.controls.scheduledEndLocal.value.trim();
         const payload = {
           customerId: customer.id,
           vehicleId: this.selectedVehicleId(),
@@ -302,8 +424,8 @@ export class AppointmentFormComponent implements OnInit {
           customServiceChargeLkr:
             jobType === 'Other' ? Number(this.scheduleForm.controls.customServiceChargeLkr.value.trim()) : null,
           notes: notes || null,
-          scheduledStartUtc: datetimeLocalValueToUtcIso(startLocal),
-          scheduledEndUtc: endLocal ? datetimeLocalValueToUtcIso(endLocal) : null,
+          scheduledStartUtc: localDateAndSlotToUtcIso(startDate, startSlot),
+          scheduledEndUtc: endSlot ? localDateAndSlotToUtcIso(startDate, endSlot) : null,
         };
         const id = this.appointmentId();
         const request$ = id

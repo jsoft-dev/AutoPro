@@ -52,18 +52,6 @@ export function appointmentStatusLabel(status: AppointmentStatus): string {
   return status === 'Cancelled' ? 'Cancelled' : 'Scheduled';
 }
 
-/** `datetime-local` value in local time for a UTC ISO string. */
-export function utcIsoToDatetimeLocalValue(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** Parse `datetime-local` as local time → UTC ISO. */
-export function datetimeLocalValueToUtcIso(value: string): string {
-  return new Date(value).toISOString();
-}
-
 export function utcMonthBounds(year: number, monthIndex: number): { from: string; to: string } {
   const start = new Date(Date.UTC(year, monthIndex, 1, 0, 0, 0, 0));
   const end = new Date(Date.UTC(year, monthIndex + 1, 1, 0, 0, 0, 0));

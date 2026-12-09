@@ -77,6 +77,8 @@ public static class DataSeeder
             {
                 Id = OrganizationSettings.SingletonId,
                 OrganizationName = string.Empty,
+                WorkshopDayStartLocal = new TimeOnly(8, 0),
+                WorkshopDayEndLocal = new TimeOnly(18, 0),
                 UpdatedAtUtc = DateTime.UtcNow,
             });
             await db.SaveChangesAsync(ct);

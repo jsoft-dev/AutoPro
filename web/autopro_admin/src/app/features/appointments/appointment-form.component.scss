@@ -1,5 +1,35 @@
 @import '../quotations/quotation-form.component.scss';
 
+.schedule-fields {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+}
+
+.schedule-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .schedule-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .schedule-fields label:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .schedule-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
 .subsection {
   margin: 0.5rem 0 0;
   font-size: 1rem;
