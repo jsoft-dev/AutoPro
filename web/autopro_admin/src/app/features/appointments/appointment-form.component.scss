@@ -1,0 +1,15 @@
+@import '../quotations/quotation-form.component.scss';
+
+.subsection {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+}
+
+.status-chip {
+  margin: 0.35rem 0 0;
+  font-weight: 600;
+}
+
+.status-chip.cancelled {
+  color: var(--ap-danger);
+}

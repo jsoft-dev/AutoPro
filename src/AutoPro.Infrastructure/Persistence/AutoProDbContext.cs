@@ -23,6 +23,7 @@ public class AutoProDbContext(DbContextOptions<AutoProDbContext> options) : DbCo
     public DbSet<GoodsReceiptNoteLine> GoodsReceiptNoteLines => Set<GoodsReceiptNoteLine>();
     public DbSet<Quotation> Quotations => Set<Quotation>();
     public DbSet<QuotationLine> QuotationLines => Set<QuotationLine>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -180,6 +181,25 @@ public class AutoProDbContext(DbContextOptions<AutoProDbContext> options) : DbCo
             e.HasOne(x => x.Quotation).WithMany(q => q.Lines).HasForeignKey(x => x.QuotationId)
                 .OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.InventoryItem).WithMany().HasForeignKey(x => x.InventoryItemId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<Appointment>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.ScheduledStartUtc);
+            e.HasIndex(x => x.CustomerId);
+            e.HasIndex(x => x.Status);
+            e.HasIndex(x => new { x.Status, x.ScheduledStartUtc });
+            e.Property(x => x.JobTypeOtherDescription).HasMaxLength(200);
+            e.Property(x => x.CustomServiceChargeLkr).HasPrecision(18, 2);
+            e.Property(x => x.Notes).HasMaxLength(500);
+            e.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Vehicle).WithMany().HasForeignKey(x => x.VehicleId)
+                .OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.CreatedByUser).WithMany().HasForeignKey(x => x.CreatedByUserId);
+            e.HasOne(x => x.CancelledByUser).WithMany().HasForeignKey(x => x.CancelledByUserId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
